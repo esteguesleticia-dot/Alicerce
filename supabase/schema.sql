@@ -93,7 +93,26 @@ create policy "project admin update" on public.projects for update to authentica
 drop policy if exists "members see coworkers" on public.project_members;
 create policy "members see coworkers" on public.project_members for select to authenticated using(public.is_project_member(project_id));
 drop policy if exists "member self join" on public.project_members;
-create policy "member self join" on public.project_members for insert to authenticated with check(user_id=auth.uid());
+create policy "member self join" on public.project_members for insert to authenticated with check(
+  user_id=auth.uid() and exists(select 1 from public.projects p where p.id=project_id and p.created_by=auth.uid())
+);
+
+-- Entrar por código de convite sem expor obras de terceiros.
+create or replace function public.join_project_by_code(invite_code_input text)
+returns uuid language plpgsql security definer set search_path=public
+as $
+declare target public.projects%rowtype;
+begin
+  if auth.uid() is null then raise exception 'Faça login para entrar na obra.'; end if;
+  select * into target from public.projects where invite_code=upper(trim(invite_code_input));
+  if target.id is null then raise exception 'Código de convite inválido.'; end if;
+  insert into public.project_members(project_id,user_id,role,display_name)
+  values(target.id,auth.uid(),'member',coalesce((select full_name from public.profiles where id=auth.uid()),'Participante'))
+  on conflict(project_id,user_id) do nothing;
+  return target.id;
+end;
+$;
+grant execute on function public.join_project_by_code(text) to authenticated;
 drop policy if exists "admins manage members" on public.project_members;
 create policy "admins manage members" on public.project_members for update to authenticated using(public.is_project_admin(project_id)) with check(public.is_project_admin(project_id));
 drop policy if exists "admins delete members" on public.project_members;
