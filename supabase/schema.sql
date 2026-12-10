@@ -214,3 +214,23 @@ end;
 $$;
 
 grant execute on function public.create_project_with_defaults(text) to authenticated;
+
+
+-- Participantes da obra: independentes das contas de acesso ao Alicerce.
+create table if not exists public.project_people (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.projects(id) on delete cascade,
+  name text not null check (length(trim(name)) > 0),
+  created_by uuid not null references auth.users(id),
+  created_at timestamptz not null default now(),
+  unique (project_id, name)
+);
+alter table public.project_people enable row level security;
+drop policy if exists "project people member read" on public.project_people;
+create policy "project people member read" on public.project_people for select to authenticated using (public.is_project_member(project_id));
+drop policy if exists "project people admin insert" on public.project_people;
+create policy "project people admin insert" on public.project_people for insert to authenticated with check (public.is_project_admin(project_id) and created_by=auth.uid());
+drop policy if exists "project people admin update" on public.project_people;
+create policy "project people admin update" on public.project_people for update to authenticated using (public.is_project_admin(project_id)) with check (public.is_project_admin(project_id));
+drop policy if exists "project people admin delete" on public.project_people;
+create policy "project people admin delete" on public.project_people for delete to authenticated using (public.is_project_admin(project_id));
