@@ -111,7 +111,7 @@ begin
   on conflict(project_id,user_id) do nothing;
   return target.id;
 end;
-$;
+$$;
 grant execute on function public.join_project_by_code(text) to authenticated;
 drop policy if exists "admins manage members" on public.project_members;
 create policy "admins manage members" on public.project_members for update to authenticated using(public.is_project_admin(project_id)) with check(public.is_project_admin(project_id));
