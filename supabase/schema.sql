@@ -100,7 +100,7 @@ create policy "member self join" on public.project_members for insert to authent
 -- Entrar por código de convite sem expor obras de terceiros.
 create or replace function public.join_project_by_code(invite_code_input text)
 returns uuid language plpgsql security definer set search_path=public
-as $
+as $$
 declare target public.projects%rowtype;
 begin
   if auth.uid() is null then raise exception 'Faça login para entrar na obra.'; end if;
