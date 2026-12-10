@@ -92,9 +92,13 @@ create policy "project admin update" on public.projects for update to authentica
 
 drop policy if exists "members see coworkers" on public.project_members;
 create policy "members see coworkers" on public.project_members for select to authenticated using(public.is_project_member(project_id));
+create or replace function public.is_project_creator(pid uuid)
+returns boolean language sql stable security definer set search_path=public
+as $ select exists(select 1 from public.projects where id=pid and created_by=auth.uid()) $;
+
 drop policy if exists "member self join" on public.project_members;
 create policy "member self join" on public.project_members for insert to authenticated with check(
-  user_id=auth.uid() and exists(select 1 from public.projects p where p.id=project_id and p.created_by=auth.uid())
+  user_id=auth.uid() and public.is_project_creator(project_id)
 );
 
 -- Entrar por código de convite sem expor obras de terceiros.
