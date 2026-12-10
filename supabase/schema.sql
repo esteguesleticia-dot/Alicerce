@@ -163,3 +163,54 @@ do $$ begin
   alter publication supabase_realtime add table public.expenses;
 exception when duplicate_object then null; when others then null;
 end $$;
+
+-- Criação segura e completa de uma obra, incluindo o administrador e categorias iniciais.
+create or replace function public.create_project_with_defaults(project_name_input text)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  new_project_id uuid;
+  creator_name text;
+begin
+  if auth.uid() is null then
+    raise exception 'Faça login para criar uma obra.';
+  end if;
+
+  if nullif(trim(project_name_input), '') is null then
+    raise exception 'Informe o nome da obra.';
+  end if;
+
+  select coalesce(nullif(trim(full_name), ''), '')
+    into creator_name
+  from public.profiles
+  where id = auth.uid();
+
+  insert into public.projects (name, created_by)
+  values (trim(project_name_input), auth.uid())
+  returning id into new_project_id;
+
+  insert into public.project_members (project_id, user_id, role, display_name)
+  values (new_project_id, auth.uid(), 'admin',
+          coalesce(nullif(creator_name, ''), 'Administrador'));
+
+  insert into public.categories (project_id, name, color, icon, is_default)
+  values
+    (new_project_id, 'Materiais de construção', '#4774ee', 'bricks', true),
+    (new_project_id, 'Mão de obra', '#f28b36', 'users', true),
+    (new_project_id, 'Elétrica', '#e8b83f', 'zap', true),
+    (new_project_id, 'Hidráulica', '#36a6bd', 'droplets', true),
+    (new_project_id, 'Acabamento', '#9a70d6', 'paint', true),
+    (new_project_id, 'Ferramentas e equipamentos', '#e66c8d', 'wrench', true),
+    (new_project_id, 'Transporte e frete', '#46a77a', 'truck', true),
+    (new_project_id, 'Aluguel de máquinas', '#7587a9', 'tractor', true),
+    (new_project_id, 'Alimentação', '#d58a4c', 'utensils', true),
+    (new_project_id, 'Outros', '#8792a5', 'shapes', true);
+
+  return new_project_id;
+end;
+$$;
+
+grant execute on function public.create_project_with_defaults(text) to authenticated;
