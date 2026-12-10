@@ -234,3 +234,16 @@ drop policy if exists "project people admin update" on public.project_people;
 create policy "project people admin update" on public.project_people for update to authenticated using (public.is_project_admin(project_id)) with check (public.is_project_admin(project_id));
 drop policy if exists "project people admin delete" on public.project_people;
 create policy "project people admin delete" on public.project_people for delete to authenticated using (public.is_project_admin(project_id));
+
+-- Preserva nomes já usados em despesas antigas e cadastra os administradores como participantes iniciais.
+insert into public.project_people (project_id, name, created_by)
+select distinct on (e.project_id, trim(e.payer_name)) e.project_id, trim(e.payer_name), e.created_by
+from public.expenses e
+where nullif(trim(e.payer_name), '') is not null
+order by e.project_id, trim(e.payer_name), e.created_at
+on conflict (project_id, name) do nothing;
+insert into public.project_people (project_id, name, created_by)
+select pm.project_id, coalesce(nullif(trim(pm.display_name), ''), 'Administrador'), pm.user_id
+from public.project_members pm
+where pm.role = 'admin'
+on conflict (project_id, name) do nothing;
