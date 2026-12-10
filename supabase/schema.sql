@@ -12,8 +12,14 @@ create table if not exists public.projects (
   name text not null,
   invite_code text not null unique default upper(substr(encode(gen_random_bytes(8),'hex'),1,10)),
   created_by uuid not null references auth.users(id),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  start_date date,
+  expected_end_date date,
+  completed_at timestamptz
 );
+alter table public.projects add column if not exists start_date date;
+alter table public.projects add column if not exists expected_end_date date;
+alter table public.projects add column if not exists completed_at timestamptz;
 create table if not exists public.project_members (
   project_id uuid not null references public.projects(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
