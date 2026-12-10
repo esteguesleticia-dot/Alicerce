@@ -8,7 +8,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import './style.css';
 
-const url=import.meta.env.VITE_SUPABASE_URL, key=import.meta.env.VITE_SUPABASE_ANON_KEY;
+const url=import.meta.env.SUPABASE_URL, key=import.meta.env.SUPABASE_ANON_KEY;
 const supabase=url&&key?createClient(url,key):null;
 const CATS=[['Materiais de construção','#4774ee','bricks'],['Mão de obra','#f28b36','users'],['Elétrica','#e8b83f','zap'],['Hidráulica','#36a6bd','droplets'],['Acabamento','#9a70d6','paint'],['Ferramentas e equipamentos','#e66c8d','wrench'],['Transporte e frete','#46a77a','truck'],['Aluguel de máquinas','#7587a9','tractor'],['Alimentação','#d58a4c','utensils'],['Outros','#8792a5','shapes']];
 const METHODS=['Pix','Dinheiro','Cartão de crédito','Cartão de débito','Transferência bancária','Outros'];
